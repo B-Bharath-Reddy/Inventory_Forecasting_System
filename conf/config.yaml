@@ -1,0 +1,126 @@
+# =============================================================================
+# conf/config.yaml
+# =============================================================================
+# Central configuration file for the Bar Inventory Forecasting System.
+#
+# All business parameters, model hyperparameters, fallback settings, and
+# file paths are defined here so that no "magic numbers" appear in source code.
+# Modify this file to tune the system without touching any Python logic.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Business / Inventory Parameters
+# ---------------------------------------------------------------------------
+business:
+  # Number of days it takes for a replenishment order to arrive at the bar.
+  # Used to compute Demand During Lead Time (DDLT).
+  lead_time_days: 3
+
+  # Target service level (probability of NOT running out of stock).
+  # 0.95 means we want to avoid stockouts 95% of the time.
+  service_level: 0.95
+
+  # Z-score corresponding to the service level above (95% -> 1.65).
+  # Used in the Safety Stock formula: SS = Z * sigma * sqrt(lead_time)
+  service_z: 1.65
+
+  # Z-score for an 80% service level -- kept for reference / future use.
+  z_80: 1.28
+
+  # Fixed cost (in currency units) incurred every time an order is placed.
+  # Used in the Economic Order Quantity (EOQ) formula.
+  order_cost: 25
+
+  # Annual holding cost as a fraction of the item's value.
+  # 0.20 means it costs 20% of the item value per year to hold it in stock.
+  holding_cost_annual_rate: 0.20
+
+  # Estimated monetary value per litre of beverage (in currency units).
+  # Used to convert the annual holding rate into a per-ml cost.
+  value_per_liter: 50
+
+  # Threshold (in ml) above which a bar is considered "overstocked" for a
+  # given item and a TRANSFER recommendation is triggered instead of ORDER.
+  overstock_threshold_ml: 500
+
+# ---------------------------------------------------------------------------
+# Fallback Parameters
+# Used when an item has insufficient history to train ML models.
+# ---------------------------------------------------------------------------
+fallback:
+  # Minimum number of historical records required to even attempt a fallback
+  # mean-based forecast (below this the item is skipped).
+  min_history: 1
+
+  # Number of days used as the safety buffer in the fallback safety-stock
+  # calculation (kept small to avoid overstocking low-data items).
+  safety_buffer_days: 1
+
+  # Z-score used for fallback safety stock (lower than the main service Z
+  # to be conservative when data is scarce).
+  service_z: 1.0
+
+# ---------------------------------------------------------------------------
+# Model Parameters
+# ---------------------------------------------------------------------------
+model:
+  # Minimum number of days of historical data required before an ML model
+  # (XGBoost or Prophet) is trained for a given bar-brand combination.
+  # Items below this threshold fall back to the mean-based forecast.
+  min_model_history: 60
+
+  # Number of days held out at the end of the dataset for time-based
+  # validation of the global XGBoost model.
+  validation_days: 30
+
+  # Lag feature windows (in days) added during feature engineering.
+  # Each value creates a column lag_<n> representing consumption n days ago.
+  lag_windows:
+    - 1
+    - 7
+    - 14
+
+  # Rolling mean window (in days) used to smooth recent demand signal.
+  rolling_mean_window: 7
+
+  xgboost:
+    # Number of boosting rounds (trees). Higher = more capacity but slower.
+    n_estimators: 500
+    # Maximum depth of each tree. Controls model complexity.
+    max_depth: 6
+    # Step size shrinkage to prevent overfitting.
+    learning_rate: 0.05
+    # Use all available CPU cores for parallel training.
+    n_jobs: -1
+    # Random seed for reproducibility.
+    random_state: 42
+
+  prophet:
+    # Enable weekly seasonality (captures Mon-Sun demand patterns).
+    weekly_seasonality: true
+    # Enable yearly seasonality (captures annual trends / holidays).
+    yearly_seasonality: true
+    # Fraction of data used for training when splitting per-item history.
+    train_split_ratio: 0.8
+    # Minimum rows required in the Prophet training set after feature
+    # engineering drops NaN rows (lag_7 removes first 7 rows).
+    min_train_rows: 50
+
+# ---------------------------------------------------------------------------
+# File Paths
+# ---------------------------------------------------------------------------
+paths:
+  # Path to the raw consumption dataset (relative to project root).
+  data: "Consumption Dataset.xlsx"
+
+  # Name of the datetime column in the Excel file.
+  datetime_column: "Date Time Served"
+
+  # Output CSV report path (relative to project root).
+  output_csv: "FINAL_INVENTORY_REPORT.csv"
+
+  # Output Excel report path (relative to project root).
+  output_excel: "final_report.xlsx"
+
+  # Path where the EDA visualization PNG will be saved.
+  eda_chart: "consumption_analysis.png"

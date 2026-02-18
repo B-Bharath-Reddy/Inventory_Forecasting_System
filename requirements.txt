@@ -1,0 +1,25 @@
+# requirements.txt
+# =================
+# Python dependencies for the Bar Inventory Forecasting System.
+#
+# Install all dependencies with:
+#   pip install -r requirements.txt
+#
+# Python >= 3.10 is required.
+
+# Core data manipulation and I/O
+pandas>=1.5.0
+numpy>=1.23.0
+openpyxl>=3.0.0          # Excel file reading/writing (.xlsx)
+
+# Machine learning models
+xgboost>=1.7.0            # Global gradient-boosted tree forecaster
+scikit-learn>=1.1.0       # MAE metric (mean_absolute_error)
+prophet>=1.1.0            # Facebook Prophet per-item time-series model
+
+# Visualisation
+matplotlib>=3.6.0         # 4-panel EDA chart generation
+seaborn>=0.12.0           # Enhanced plot styling (optional, imported in notebook)
+
+# Configuration
+pyyaml>=6.0               # YAML config file parsing (conf/config.yaml)
